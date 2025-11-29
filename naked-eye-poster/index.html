@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>甲方语录生成器 - 裸眼海报制作工具</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700;900&family=Bebas+Neue&family=Anton&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-dark: #0a0a0f;
+            --accent-cyan: #00f5ff;
+            --accent-pink: #ff2d7b;
+            --accent-yellow: #ffd93d;
+            --text-light: #e8e8e8;
+            --panel-bg: #141420;
+            --border-color: #2a2a3a;
+        }
+
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-light);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* 背景动效 */
+        .bg-grid {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(rgba(0, 245, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 245, 255, 0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* 头部 */
+        header {
+            text-align: center;
+            padding: 40px 0;
+            border-bottom: 1px solid var(--border-color);
+            margin-bottom: 40px;
+        }
+
+        h1 {
+            font-family: 'Anton', 'Noto Sans SC', sans-serif;
+            font-size: 3.5rem;
+            background: linear-gradient(135deg, var(--accent-cyan), var(--accent-pink));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: 4px;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 1rem;
+            letter-spacing: 2px;
+        }
+
+        /* 主布局 */
+        .main-layout {
+            display: grid;
+            grid-template-columns: 380px 1fr;
+            gap: 30px;
+            align-items: start;
+        }
+
+        /* 控制面板 */
+        .control-panel {
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 24px;
+            position: sticky;
+            top: 20px;
+        }
+
+        .panel-section {
+            margin-bottom: 24px;
+        }
+
+        .panel-section:last-child {
+            margin-bottom: 0;
+        }
+
+        .section-title {
+            font-size: 0.85rem;
+            color: var(--accent-cyan);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .section-title::before {
+            content: '';
+            width: 3px;
+            height: 14px;
+            background: var(--accent-cyan);
+            border-radius: 2px;
+        }
+
+        /* 文本输入区 */
+        .text-input-area {
+            width: 100%;
+            min-height: 200px;
+            background: #0d0d14;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 16px;
+            color: var(--text-light);
+            font-size: 14px;
+            line-height: 1.8;
+            resize: vertical;
+            font-family: inherit;
+            transition: border-color 0.3s;
+        }
+
+        .text-input-area:focus {
+            outline: none;
+            border-color: var(--accent-cyan);
+        }
+
+        .text-input-area::placeholder {
+            color: #444;
+        }
+
+        /* 颜色选择 */
+        .color-schemes {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+
+        .color-scheme {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px;
+            background: #0d0d14;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .color-scheme:hover {
+            border-color: #444;
+        }
+
+        .color-scheme.active {
+            border-color: var(--accent-cyan);
+            box-shadow: 0 0 15px rgba(0, 245, 255, 0.2);
+        }
+
+        .color-preview {
+            width: 36px;
+            height: 36px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 12px;
+        }
+
+        .color-scheme-name {
+            font-size: 12px;
+            color: #888;
+        }
+
+        /* 尺寸选择 */
+        .size-options {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .size-option {
+            padding: 10px 16px;
+            background: #0d0d14;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-light);
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .size-option:hover {
+            border-color: #444;
+        }
+
+        .size-option.active {
+            border-color: var(--accent-pink);
+            background: rgba(255, 45, 123, 0.1);
+        }
+
+        /* 按钮 */
+        .btn-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 14px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-family: inherit;
+            letter-spacing: 1px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-cyan), #00c4cc);
+            color: #000;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 245, 255, 0.3);
+        }
+
+        .btn-secondary {
+            background: transparent;
+            border: 2px solid var(--accent-pink);
+            color: var(--accent-pink);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 45, 123, 0.1);
+        }
+
+        .btn-download {
+            background: linear-gradient(135deg, var(--accent-pink), #ff6b9d);
+            color: #fff;
+            margin-top: 10px;
+        }
+
+        .btn-download:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(255, 45, 123, 0.3);
+        }
+
+        /* 预览区域 */
+        .preview-section {
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 24px;
+            min-height: 600px;
+        }
+
+        .preview-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .preview-title {
+            font-size: 0.85rem;
+            color: var(--accent-pink);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .preview-title::before {
+            content: '';
+            width: 3px;
+            height: 14px;
+            background: var(--accent-pink);
+            border-radius: 2px;
+        }
+
+        .canvas-wrapper {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #0a0a0f;
+            border-radius: 12px;
+            padding: 30px;
+            min-height: 500px;
+        }
+
+        #posterCanvas {
+            max-width: 100%;
+            height: auto;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            border-radius: 4px;
+        }
+
+        /* 提示文字 */
+        .tips {
+            margin-top: 16px;
+            padding: 12px 16px;
+            background: rgba(255, 217, 61, 0.1);
+            border-left: 3px solid var(--accent-yellow);
+            border-radius: 0 8px 8px 0;
+            font-size: 12px;
+            color: #999;
+            line-height: 1.6;
+        }
+
+        /* 滑块样式 */
+        .slider-group {
+            margin-bottom: 16px;
+        }
+
+        .slider-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 12px;
+            color: #888;
+        }
+
+        .slider {
+            width: 100%;
+            height: 6px;
+            -webkit-appearance: none;
+            appearance: none;
+            background: #1a1a2a;
+            border-radius: 3px;
+            outline: none;
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            background: var(--accent-cyan);
+            border-radius: 50%;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .slider::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        /* 响应式 */
+        @media (max-width: 1024px) {
+            .main-layout {
+                grid-template-columns: 1fr;
+            }
+
+            .control-panel {
+                position: static;
+            }
+
+            h1 {
+                font-size: 2.5rem;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 10px;
+            }
+
+            h1 {
+                font-size: 1.8rem;
+            }
+
+            .color-schemes {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* 加载动画 */
+        .generating {
+            position: relative;
+            pointer-events: none;
+        }
+
+        .generating::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(10, 10, 15, 0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 12px;
+        }
+
+        /* 预设文案按钮 */
+        .preset-btn {
+            display: inline-block;
+            padding: 6px 12px;
+            margin: 4px;
+            background: #1a1a2a;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            color: #888;
+            font-size: 11px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .preset-btn:hover {
+            border-color: var(--accent-cyan);
+            color: var(--accent-cyan);
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-grid"></div>
+    
+    <div class="container">
+        <header>
+            <h1>甲方语录生成器</h1>
+            <p class="subtitle">NAKED EYE POSTER MAKER · 创意文字排版工具</p>
+        </header>
+
+        <div class="main-layout">
+            <!-- 控制面板 -->
+            <div class="control-panel">
+                <div class="panel-section">
+                    <div class="section-title">输入文案</div>
+                    <textarea class="text-input-area" id="textInput" placeholder="每行输入一条文案，例如：
+随便设计一下就行
+但不能这么随便
+要活泼
+同时带着稳重
+你是专业的
+肯定比我懂
+我已经完全理解了设计
+还是第一版好"></textarea>
+                    <div style="margin-top: 10px;">
+                        <span style="font-size: 11px; color: #666;">快速填充：</span>
+                        <button class="preset-btn" onclick="loadPreset('design')">甲方语录</button>
+                        <button class="preset-btn" onclick="loadPreset('life')">人生感悟</button>
+                        <button class="preset-btn" onclick="loadPreset('work')">打工人</button>
+                    </div>
+                </div>
+
+                <div class="panel-section">
+                    <div class="section-title">配色方案</div>
+                    <div class="color-schemes">
+                        <div class="color-scheme active" data-scheme="classic" onclick="selectScheme(this)">
+                            <div class="color-preview" style="background: #0000ff; color: #ff1744;">Aa</div>
+                            <span class="color-scheme-name">经典蓝红</span>
+                        </div>
+                        <div class="color-scheme" data-scheme="neon" onclick="selectScheme(this)">
+                            <div class="color-preview" style="background: #0a0a0a; color: #00ff88;">Aa</div>
+                            <span class="color-scheme-name">赛博霓虹</span>
+                        </div>
+                        <div class="color-scheme" data-scheme="sunset" onclick="selectScheme(this)">
+                            <div class="color-preview" style="background: #1a0a2e; color: #ff6b35;">Aa</div>
+                            <span class="color-scheme-name">日落紫橙</span>
+                        </div>
+                        <div class="color-scheme" data-scheme="ocean" onclick="selectScheme(this)">
+                            <div class="color-preview" style="background: #001f3f; color: #7fdbff;">Aa</div>
+                            <span class="color-scheme-name">深海蓝调</span>
+                        </div>
+                        <div class="color-scheme" data-scheme="fire" onclick="selectScheme(this)">
+                            <div class="color-preview" style="background: #1a0000; color: #ff4500;">Aa</div>
+                            <span class="color-scheme-name">暗夜烈焰</span>
+                        </div>
+                        <div class="color-scheme" data-scheme="mint" onclick="selectScheme(this)">
+                            <div class="color-preview" style="background: #0d2818; color: #98ff98;">Aa</div>
+                            <span class="color-scheme-name">薄荷清新</span>
+                        </div>
+                        <div class="color-scheme" data-scheme="retro" onclick="selectScheme(this)">
+                            <div class="color-preview" style="background: #2d1b00; color: #ffd700;">Aa</div>
+                            <span class="color-scheme-name">复古金黄</span>
+                        </div>
+                        <div class="color-scheme" data-scheme="candy" onclick="selectScheme(this)">
+                            <div class="color-preview" style="background: #ff69b4; color: #ffffff;">Aa</div>
+                            <span class="color-scheme-name">糖果粉白</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel-section">
+                    <div class="section-title">画布尺寸</div>
+                    <div class="size-options">
+                        <div class="size-option active" data-size="1080x1350" onclick="selectSize(this)">小红书</div>
+                        <div class="size-option" data-size="1080x1920" onclick="selectSize(this)">手机壁纸</div>
+                        <div class="size-option" data-size="1920x1080" onclick="selectSize(this)">横版</div>
+                        <div class="size-option" data-size="1080x1080" onclick="selectSize(this)">方形</div>
+                    </div>
+                </div>
+
+                <div class="panel-section">
+                    <div class="slider-group">
+                        <div class="slider-label">
+                            <span>文字密度</span>
+                            <span id="densityValue">50%</span>
+                        </div>
+                        <input type="range" class="slider" id="densitySlider" min="30" max="80" value="50" oninput="updateDensity(this.value)">
+                    </div>
+                    <div class="slider-group">
+                        <div class="slider-label">
+                            <span>混乱程度</span>
+                            <span id="chaosValue">60%</span>
+                        </div>
+                        <input type="range" class="slider" id="chaosSlider" min="20" max="100" value="60" oninput="updateChaos(this.value)">
+                    </div>
+                </div>
+
+                <div class="panel-section">
+                    <div class="btn-group">
+                        <button class="btn btn-primary" onclick="generatePoster()">🎲 生成海报</button>
+                        <button class="btn btn-secondary" onclick="regenerate()">🔄 换一换</button>
+                    </div>
+                    <button class="btn btn-download" style="width: 100%;" onclick="downloadPoster()">⬇️ 下载图片</button>
+                </div>
+
+                <div class="tips">
+                    💡 提示：点击"换一换"可以重新随机排列文字位置和大小，尝试生成更多有趣的效果！
+                </div>
+            </div>
+
+            <!-- 预览区域 -->
+            <div class="preview-section">
+                <div class="preview-header">
+                    <div class="preview-title">实时预览</div>
+                </div>
+                <div class="canvas-wrapper">
+                    <canvas id="posterCanvas" width="1080" height="1350"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 配色方案
+        const colorSchemes = {
+            classic: {
+                bg: '#0000ff',
+                primary: '#ff1744',
+                secondary: '#ff4081',
+                accent: '#000066'
+            },
+            neon: {
+                bg: '#0a0a0a',
+                primary: '#00ff88',
+                secondary: '#00ffff',
+                accent: '#ff00ff'
+            },
+            sunset: {
+                bg: '#1a0a2e',
+                primary: '#ff6b35',
+                secondary: '#f7c59f',
+                accent: '#9b59b6'
+            },
+            ocean: {
+                bg: '#001f3f',
+                primary: '#7fdbff',
+                secondary: '#39cccc',
+                accent: '#0074d9'
+            },
+            fire: {
+                bg: '#1a0000',
+                primary: '#ff4500',
+                secondary: '#ff6347',
+                accent: '#8b0000'
+            },
+            mint: {
+                bg: '#0d2818',
+                primary: '#98ff98',
+                secondary: '#00fa9a',
+                accent: '#2e8b57'
+            },
+            retro: {
+                bg: '#2d1b00',
+                primary: '#ffd700',
+                secondary: '#daa520',
+                accent: '#8b4513'
+            },
+            candy: {
+                bg: '#ff69b4',
+                primary: '#ffffff',
+                secondary: '#ffe4e1',
+                accent: '#ff1493'
+            }
+        };
+
+        // 预设文案
+        const presets = {
+            design: [
+                '随便设计一下就行',
+                '但不能这么随便',
+                '要活泼',
+                '同时带着稳重',
+                '你是专业的',
+                '肯定比我懂',
+                '放大的同时缩小一点',
+                '我已经完全理解了设计',
+                '还是第一版好',
+                '要有国际范',
+                '要简约但有记忆点',
+                '国际化但要中国风',
+                '先这样吧',
+                '就照这个',
+                'COPY AND PASTE',
+                '建立用户心智',
+                '同时要有破圈效应',
+                '预算500下午就要',
+                'YOU ARE A PROFESSIONAL',
+                '但要有亲和力',
+                'JUST DESIGN IT CASUALLY',
+                '要接地气',
+                'FOR THE TIME BEING',
+                'FIRST EDITION',
+                'DESIGN',
+                'ALREADY',
+                '理解',
+                '设计'
+            ],
+            life: [
+                '人生就是',
+                '不断地',
+                '打脸',
+                '然后',
+                '继续前行',
+                '我悟了',
+                '但又没完全悟',
+                '躺平了',
+                '但又没躺平',
+                '累了',
+                '但不能停',
+                '人间清醒',
+                '偶尔糊涂',
+                '这就是生活',
+                'LIFE',
+                '向前看',
+                '别回头',
+                '未来可期',
+                '当下即是',
+                'PRESENT',
+                '活在当下',
+                'MOMENT'
+            ],
+            work: [
+                '今天又是',
+                '充满希望的',
+                '摸鱼日',
+                '工作使我快乐',
+                '快乐使我摸鱼',
+                '准时下班',
+                '是不可能的',
+                '这辈子都不可能',
+                '钱难赚',
+                '但班要上',
+                '内卷',
+                '不如',
+                '躺卷',
+                '打工人',
+                '打工魂',
+                'WORK HARD',
+                'PLAY HARDER',
+                '努力工作',
+                '认真摸鱼',
+                '周末快乐',
+                'FRIDAY',
+                '明天休息'
+            ]
+        };
+
+        let currentScheme = 'classic';
+        let currentSize = { width: 1080, height: 1350 };
+        let density = 50;
+        let chaos = 60;
+
+        // 选择配色方案
+        function selectScheme(el) {
+            document.querySelectorAll('.color-scheme').forEach(e => e.classList.remove('active'));
+            el.classList.add('active');
+            currentScheme = el.dataset.scheme;
+            generatePoster();
+        }
+
+        // 选择尺寸
+        function selectSize(el) {
+            document.querySelectorAll('.size-option').forEach(e => e.classList.remove('active'));
+            el.classList.add('active');
+            const [w, h] = el.dataset.size.split('x').map(Number);
+            currentSize = { width: w, height: h };
+            const canvas = document.getElementById('posterCanvas');
+            canvas.width = w;
+            canvas.height = h;
+            generatePoster();
+        }
+
+        // 更新密度
+        function updateDensity(val) {
+            density = parseInt(val);
+            document.getElementById('densityValue').textContent = val + '%';
+        }
+
+        // 更新混乱度
+        function updateChaos(val) {
+            chaos = parseInt(val);
+            document.getElementById('chaosValue').textContent = val + '%';
+        }
+
+        // 加载预设
+        function loadPreset(type) {
+            document.getElementById('textInput').value = presets[type].join('\n');
+            generatePoster();
+        }
+
+        // 生成随机数
+        function random(min, max) {
+            return Math.random() * (max - min) + min;
+        }
+
+        // 检测碰撞
+        function checkCollision(newRect, existingRects) {
+            for (const rect of existingRects) {
+                if (!(newRect.x + newRect.width < rect.x ||
+                      newRect.x > rect.x + rect.width ||
+                      newRect.y + newRect.height < rect.y ||
+                      newRect.y > rect.y + rect.height)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // 生成海报
+        function generatePoster() {
+            const canvas = document.getElementById('posterCanvas');
+            const ctx = canvas.getContext('2d');
+            const scheme = colorSchemes[currentScheme];
+            
+            // 清空画布
+            ctx.fillStyle = scheme.bg;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // 获取文案
+            const text = document.getElementById('textInput').value.trim();
+            if (!text) {
+                // 显示提示
+                ctx.fillStyle = scheme.primary;
+                ctx.font = 'bold 40px "Noto Sans SC"';
+                ctx.textAlign = 'center';
+                ctx.fillText('请输入文案后生成', canvas.width / 2, canvas.height / 2);
+                return;
+            }
+
+            const lines = text.split('\n').filter(line => line.trim());
+            const placedRects = [];
+            
+            // 根据密度计算最大尝试次数
+            const maxAttempts = Math.floor(density * 2);
+
+            // 添加装饰元素
+            drawDecorations(ctx, scheme, canvas.width, canvas.height);
+
+            // 存储文字位置用于连接线
+            const textPoints = [];
+
+            // 绘制文字
+            lines.forEach((line, index) => {
+                const trimmedLine = line.trim();
+                if (!trimmedLine) return;
+
+                // 随机决定是中文还是英文样式
+                const isEnglish = /^[a-zA-Z\s]+$/.test(trimmedLine);
+                
+                // 根据混乱度计算随机参数
+                const chaosMultiplier = chaos / 100;
+                
+                // 随机字体大小 - 核心文字更大
+                let fontSize;
+                const sizeRoll = Math.random();
+                if (sizeRoll < 0.15) {
+                    fontSize = random(120, 180) * (canvas.width / 1080); // 超大
+                } else if (sizeRoll < 0.4) {
+                    fontSize = random(60, 120) * (canvas.width / 1080);  // 大
+                } else if (sizeRoll < 0.7) {
+                    fontSize = random(35, 60) * (canvas.width / 1080);   // 中
+                } else {
+                    fontSize = random(18, 35) * (canvas.width / 1080);   // 小
+                }
+
+                // 随机颜色
+                const colorRoll = Math.random();
+                let color;
+                if (colorRoll < 0.7) {
+                    color = scheme.primary;
+                } else if (colorRoll < 0.9) {
+                    color = scheme.secondary;
+                } else {
+                    color = scheme.accent;
+                }
+
+                // 随机特效选项
+                const options = {
+                    bold: Math.random() < 0.6,
+                    italic: isEnglish && Math.random() < 0.2,
+                    underline: Math.random() < 0.1,
+                    strikethrough: Math.random() < 0.05,
+                    isEnglish: isEnglish
+                };
+
+                // 字体样式
+                const fontWeight = options.bold ? 'bold' : 'normal';
+                const fontFamily = isEnglish ? '"Bebas Neue", "Anton", sans-serif' : '"Noto Sans SC", sans-serif';
+                ctx.font = `${fontWeight} ${fontSize}px ${fontFamily}`;
+                
+                // 计算文字尺寸
+                const metrics = ctx.measureText(trimmedLine);
+                const textWidth = metrics.width;
+                const textHeight = fontSize;
+
+                // 随机旋转角度
+                const rotation = random(-15, 15) * chaosMultiplier * (Math.PI / 180);
+
+                // 尝试放置文字
+                let placed = false;
+                for (let attempt = 0; attempt < maxAttempts; attempt++) {
+                    const x = random(50, canvas.width - textWidth - 50);
+                    const y = random(textHeight + 30, canvas.height - 50);
+
+                    const rect = {
+                        x: x - 10,
+                        y: y - textHeight - 10,
+                        width: textWidth + 20,
+                        height: textHeight + 20
+                    };
+
+                    if (!checkCollision(rect, placedRects)) {
+                        const centerX = x + textWidth / 2;
+                        const centerY = y - textHeight / 2;
+                        
+                        // 使用新的带特效的绘制函数
+                        drawTextWithEffects(ctx, trimmedLine, centerX, centerY, fontSize, color, rotation, options);
+                        
+                        placedRects.push(rect);
+                        textPoints.push({ x: centerX, y: centerY });
+                        placed = true;
+                        break;
+                    }
+                }
+
+                // 如果放置失败，强制放置（可能重叠）
+                if (!placed) {
+                    const x = random(30, canvas.width - textWidth - 30);
+                    const y = random(textHeight + 20, canvas.height - 30);
+                    const centerX = x + textWidth / 2;
+                    const centerY = y - textHeight / 2;
+                    
+                    ctx.globalAlpha = 0.8;
+                    drawTextWithEffects(ctx, trimmedLine, centerX, centerY, fontSize, color, rotation, options);
+                    ctx.globalAlpha = 1;
+                    
+                    textPoints.push({ x: centerX, y: centerY });
+                }
+            });
+            
+            // 绘制连接线（随机）
+            if (Math.random() < 0.3 * (chaos / 100)) {
+                drawConnectorLines(ctx, scheme, canvas.width, canvas.height, textPoints);
+            }
+
+            // 添加一些额外的装饰箭头
+            drawArrows(ctx, scheme, canvas.width, canvas.height);
+        }
+
+        // 绘制装饰元素
+        function drawDecorations(ctx, scheme, width, height) {
+            const chaosMultiplier = chaos / 100;
+            const numDecorations = Math.floor(random(3, 8) * chaosMultiplier);
+
+            for (let i = 0; i < numDecorations; i++) {
+                const x = random(50, width - 50);
+                const y = random(50, height - 50);
+                const size = random(20, 60);
+                
+                ctx.fillStyle = scheme.accent;
+                ctx.globalAlpha = random(0.3, 0.6);
+                
+                const shapeType = Math.floor(random(0, 3));
+                
+                if (shapeType === 0) {
+                    // 方块
+                    ctx.fillRect(x, y, size, size);
+                } else if (shapeType === 1) {
+                    // 圆形
+                    ctx.beginPath();
+                    ctx.arc(x, y, size / 2, 0, Math.PI * 2);
+                    ctx.fill();
+                } else {
+                    // 三角形
+                    ctx.beginPath();
+                    ctx.moveTo(x, y - size / 2);
+                    ctx.lineTo(x + size / 2, y + size / 2);
+                    ctx.lineTo(x - size / 2, y + size / 2);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+                
+                ctx.globalAlpha = 1;
+            }
+        }
+
+        // 绘制箭头
+        function drawArrows(ctx, scheme, width, height) {
+            const numArrows = Math.floor(random(2, 5));
+            
+            for (let i = 0; i < numArrows; i++) {
+                const x = random(100, width - 100);
+                const y = random(100, height - 100);
+                const size = random(30, 80);
+                const rotation = random(0, Math.PI * 2);
+                
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.rotate(rotation);
+                
+                ctx.fillStyle = scheme.accent;
+                ctx.globalAlpha = random(0.4, 0.8);
+                
+                // 绘制箭头
+                ctx.beginPath();
+                ctx.moveTo(0, -size / 2);
+                ctx.lineTo(size / 3, 0);
+                ctx.lineTo(size / 6, 0);
+                ctx.lineTo(size / 6, size / 2);
+                ctx.lineTo(-size / 6, size / 2);
+                ctx.lineTo(-size / 6, 0);
+                ctx.lineTo(-size / 3, 0);
+                ctx.closePath();
+                ctx.fill();
+                
+                ctx.restore();
+                ctx.globalAlpha = 1;
+            }
+        }
+
+        // 绘制文字（带特效）
+        function drawTextWithEffects(ctx, text, x, y, fontSize, color, rotation, options = {}) {
+            ctx.save();
+            
+            // 移动到文字位置并旋转
+            ctx.translate(x, y);
+            ctx.rotate(rotation);
+            
+            // 设置字体
+            const fontWeight = options.bold ? 'bold' : 'normal';
+            const fontStyle = options.italic ? 'italic ' : '';
+            const fontFamily = options.isEnglish ? '"Bebas Neue", "Anton", sans-serif' : '"Noto Sans SC", sans-serif';
+            ctx.font = `${fontStyle}${fontWeight} ${fontSize}px ${fontFamily}`;
+            
+            ctx.fillStyle = color;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            
+            // 绘制文字
+            ctx.fillText(text, 0, 0);
+            
+            // 绘制下划线效果
+            if (options.underline) {
+                const metrics = ctx.measureText(text);
+                ctx.strokeStyle = color;
+                ctx.lineWidth = fontSize * 0.08;
+                ctx.beginPath();
+                ctx.moveTo(-metrics.width / 2, fontSize * 0.4);
+                ctx.lineTo(metrics.width / 2, fontSize * 0.4);
+                ctx.stroke();
+            }
+            
+            // 绘制删除线效果
+            if (options.strikethrough) {
+                const metrics = ctx.measureText(text);
+                ctx.strokeStyle = color;
+                ctx.lineWidth = fontSize * 0.06;
+                ctx.beginPath();
+                ctx.moveTo(-metrics.width / 2, 0);
+                ctx.lineTo(metrics.width / 2, 0);
+                ctx.stroke();
+            }
+            
+            ctx.restore();
+        }
+
+        // 绘制连接线
+        function drawConnectorLines(ctx, scheme, width, height, points) {
+            if (points.length < 2) return;
+            
+            ctx.strokeStyle = scheme.accent;
+            ctx.lineWidth = 2;
+            ctx.globalAlpha = 0.4;
+            ctx.setLineDash([5, 5]);
+            
+            // 随机连接一些点
+            for (let i = 0; i < Math.min(3, points.length - 1); i++) {
+                const startIdx = Math.floor(random(0, points.length));
+                const endIdx = Math.floor(random(0, points.length));
+                if (startIdx !== endIdx) {
+                    ctx.beginPath();
+                    ctx.moveTo(points[startIdx].x, points[startIdx].y);
+                    ctx.lineTo(points[endIdx].x, points[endIdx].y);
+                    ctx.stroke();
+                }
+            }
+            
+            ctx.setLineDash([]);
+            ctx.globalAlpha = 1;
+        }
+
+        // 绘制标签框
+        function drawLabelBox(ctx, text, x, y, fontSize, color, bgColor) {
+            ctx.save();
+            
+            ctx.font = `bold ${fontSize}px "Noto Sans SC", sans-serif`;
+            const metrics = ctx.measureText(text);
+            const padding = fontSize * 0.3;
+            
+            // 绘制背景框
+            ctx.fillStyle = bgColor;
+            ctx.fillRect(
+                x - metrics.width / 2 - padding,
+                y - fontSize / 2 - padding,
+                metrics.width + padding * 2,
+                fontSize + padding * 2
+            );
+            
+            // 绘制文字
+            ctx.fillStyle = color;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(text, x, y);
+            
+            ctx.restore();
+        }
+
+        // 重新生成
+        function regenerate() {
+            generatePoster();
+        }
+
+        // 下载图片
+        function downloadPoster() {
+            const canvas = document.getElementById('posterCanvas');
+            const link = document.createElement('a');
+            link.download = `甲方语录_${Date.now()}.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        }
+
+        // 页面加载时生成默认海报
+        window.onload = function() {
+            loadPreset('design');
+        };
+    </script>
+</body>
+</html>
